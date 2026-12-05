@@ -9,10 +9,13 @@ summing up the world news of Saturday 5 December 2026.
 
 ## How it works
 
-- `entry.png` — the front page: Fort Hood firing squad set for 1 PM CT,
-  Bitcoin under $45,000, Hormuz tanker claims, Reko Diq hostages, the Sarov
-  blast, Kyiv strikes, the Beirut grenade attack, plus India, chess and Gaza
-  briefs.
+- `entry.png` — the front page (revision 2): 34 dated stories across
+  6 continents — Fort Hood firing squad set for 1 PM CT today, F-16 down
+  near Hormuz, Gambia voting today, Riyadh missile downed, Reko Diq
+  hostages, Bitcoin $44,738, Papua toll 64, US jobs -6,000, Kyiv, Sarov,
+  Italy strike, RBI 6.00%, KOSPI -5.01%, Gaza floods, Sydney 41.1C,
+  Woolworths hack, chess 5.5-3.5 and more — with a world map, UTC
+  timeline, day-in-numbers strip and a date-check panel.
 - `make_image.py` — build-time renderer (Pillow) that draws `entry.png`
   deterministically from fixed text and vector shapes.
 - `main.py` — grading entrypoint (Python standard library only). It copies

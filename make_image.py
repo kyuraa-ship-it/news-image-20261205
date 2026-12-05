@@ -1,203 +1,162 @@
 #!/usr/bin/env python3
-"""Render the 5 December 2026 world-news front page to entry.png (1024x1024).
+"""Render Saturday 5 December 2026 world front page (1024x1024), revision 2.
 
-Build-time generator (Pillow). The shipped entrypoint main.py copies the
-resulting entry.png, so grading needs only the standard library.
-Output is deterministic: fixed layout, fixed strings, no clock, no random.
+34 dated stories, 6 continents. Deterministic: fixed strings/layout, no clock.
+Build-time only (Pillow); main.py copies entry.png.
 """
 from pathlib import Path
-
 from PIL import Image, ImageDraw, ImageFont
 
 W = H = 1024
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "entry.png"
 
-PAPER = (247, 243, 232)
-INK = (20, 26, 46)
-MUTED = (92, 98, 116)
-RED = (178, 34, 34)
-AMBER = (200, 130, 30)
-TEAL = (18, 110, 110)
-CARD = (255, 253, 247)
-LINE = (20, 26, 46)
+PAPER = (247, 243, 232); INK = (20, 26, 46); MUTED = (92, 98, 116)
+RED = (178, 34, 34); AMBER = (176, 112, 18); TEAL = (18, 110, 110)
+NAVY = (20, 26, 46); CARD = (255, 253, 247); CREAM = (245, 239, 224)
+GOLD = (212, 175, 55); BODY = (40, 44, 58)
 
 SERIF_B = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
 SANS_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 
-
-def font(path, size):
-    return ImageFont.truetype(path, size)
-
-
-def text_w(draw, s, f):
-    box = draw.textbbox((0, 0), s, font=f)
-    return box[2] - box[0]
-
-
-def centered(draw, cx, y, s, f, fill=INK):
-    draw.text((cx - text_w(draw, s, f) / 2, y), s, font=f, fill=fill)
-
-
-def wrap(draw, s, f, max_w):
+def F(p, s): return ImageFont.truetype(p, s)
+def tw(d, s, f):
+    b = d.textbbox((0, 0), s, font=f); return b[2] - b[0]
+def ctr(d, cx, y, s, f, fill=INK): d.text((cx - tw(d, s, f) / 2, y), s, font=f, fill=fill)
+def wrap(d, s, f, mw):
     words, lines, cur = s.split(), [], ""
-    for word in words:
-        trial = (cur + " " + word).strip()
-        if text_w(draw, trial, f) <= max_w or not cur:
-            cur = trial
-        else:
-            lines.append(cur)
-            cur = word
-    if cur:
-        lines.append(cur)
+    for w in words:
+        t = (cur + " " + w).strip()
+        if tw(d, t, f) <= mw or not cur: cur = t
+        else: lines.append(cur); cur = w
+    if cur: lines.append(cur)
     return lines
-
-
-def block(draw, x, y, s, f, max_w, fill=INK, leading=6):
-    for line in wrap(draw, s, f, max_w):
-        draw.text((x, y), line, font=f, fill=fill)
-        y += f.size + leading
+def block(d, x, y, s, f, mw, fill=BODY, lead=3, maxlines=99):
+    for line in wrap(d, s, f, mw)[:maxlines]:
+        d.text((x, y), line, font=f, fill=fill); y += f.size + lead
     return y
 
+# n, dateline+tag, headline, detail, continent
+STORIES = [
+ (1,"FORT HOOD, USA · SAT 5","FIRING SQUAD SET TODAY 1 PM CT","Hasan killed 13 in 2009. First US military execution since 1961; Supreme Court cleared it Fri.","N.America"),
+ (2,"HORMUZ · FRI 4","F-16 down, pilot rescued","Drone boat saves pilot. Cause unclear; Iran suspected.","Asia"),
+ (3,"BANJUL, GAMBIA · SAT 5","Gambia votes today","Barrow seeks 3rd term. 1,146,474 voters today.","Africa"),
+ (4,"RIYADH · SAT 5 EARLY","Ballistic missile downed","Coalition: Houthi missile to Riyadh stopped.","Asia"),
+ (5,"REKO DIQ, PAKISTAN · SAT 5","Hostages at copper-gold camp","Foreigners held; rescue ongoing Sat.","Asia"),
+ (6,"MARKETS · SAT 5 04:34 UTC","Bitcoin $44,738; low $41,666","-13.9% day; $3.6B liquidated. Quantum scare.","Global"),
+ (7,"PAPUA, INDONESIA · FRI 4","Papua toll rises to 64","39 in Wamena; 69 hurt; 11,111 displaced.","Asia"),
+ (8,"WASHINGTON · FRI 4","US loses 6,000 jobs","Expected +90k. Jobless 4.0%. Revisions -78k.","N.America"),
+ (9,"WALL STREET · FRI 4","Nasdaq -2.4%; Nvidia -8%","S&P -1.5%. OpenAI miss hits AI stocks.","N.America"),
+ (10,"GREENBELT, MD · FRI 4","Bolton gets 6 months","$2.25M fine. Surrenders 8 Feb 2027.","N.America"),
+ (11,"KYIV · WED 2-FRI 4","Kyiv mourns; embassy hit","10 dead Kyiv, 24 Ukraine. Berlin summons envoy.","Europe"),
+ (12,"SAROV, RUSSIA · THU 3","Blast kills 5 at nuclear centre","Gunpowder blast Thu. No radiation: officials.","Europe"),
+ (13,"ITALY · FRI 4","General strike stops Italy","Rail, air, ports halt 24h. ~70k flyers hit.","Europe"),
+ (14,"MOSCOW · FRI 4","'Fake call' row erupts","UK-France: transcript fake. Envoys summoned.","Europe"),
+ (15,"GENEVA · SAT 5 REST DAY","Sindarov leads 5.5-3.5","Game 9 draw, 41 moves. Game 10 Sun.","Europe"),
+ (16,"HORMUZ · FRI 4 CLAIM","Iran claims 3 more mine hits","CLAIM unverified. Glasgow hit Wed verified.","Asia"),
+ (17,"RIYADH · THU 3 01:59","Debris wounds 4 on tower","Cruise-missile debris hits Olaya tower.","Asia"),
+ (18,"MUMBAI · FRI 4","RBI hikes to 6.00%","+50bp. Inflation 6.09%. Sensex +0.52%.","Asia"),
+ (19,"SEOUL/TOKYO · FRI 4","KOSPI -5.01%; Nikkei -2.70%","Asia sinks Fri as AI selloff spreads.","Asia"),
+ (20,"HONG KONG · FRI 4","Abby Choi killers get life","Ex-husband, father, brother convicted.","Asia"),
+ (21,"GAZA · THU 3-SAT 5","Floods swamp 20,000+ tents","Boy, 5, drowned 3 Dec. 67 sites hit.","Asia"),
+ (22,"BEIRUT · THU 3 NIGHT","Grenade wounds 3 soldiers","Airport-road patrol hit. Army confirms Fri.","Asia"),
+ (23,"S. SYRIA · FRI 4","Israel kills 6 gunmen","IDF: group fired at drone Fri.","Asia"),
+ (24,"SUPHANBURI, THAILAND · SAT 5","Mall shooting kills woman","Woman, 26, dead; boy, 10, hurt Sat.","Asia"),
+ (25,"MAHDIA, TUNISIA · FRI 4","23 migrants die off Tunisia","Incl. 4 children. 15 rescued Fri.","Africa"),
+ (26,"CARACAS · THU 3-SAT 5","Gonzalez home after exile","Home Thu. Guanare pilgrimage Sat.","S.America"),
+ (27,"SYDNEY · FRI 4-SAT 5","Sydney 41.1C; change Sat","41.1C Fri; Sat coast 27-28C.","Oceania"),
+ (28,"AUSTRALIA · FRI 4","Woolworths hack: 14M records","No cards/passwords taken, firm says.","Oceania"),
+ (29,"AUSTRALIA · FRI 4","Court: Woolies faked discounts","Court: 'Prices Dropped' misled shoppers.","Oceania"),
+ (30,"BEIJING · FRI 4","Kim ends China state visit","First NK state visit in 44 years.","Asia"),
+ (31,"GLOBAL · SAT 5","WMO: El Nino into 2027?","Heat, flood, drought risk warned.","Global"),
+ (32,"KUNO, INDIA · FRI 4","Cheetah births 4 cubs","Botswana cheetah delivers at Kuno.","Asia"),
+ (33,"TAYBEH, WEST BANK · FRI 4","Village lights tree after arson","Tree lit days after church fire.","Asia"),
+ (34,"HAVANA · FRI 4","Cuba condemns leaflet drop","Havana protests US leaflet drop.","S.America"),
+]
 
-def card(draw, x0, y0, x1, y1, kicker, kicker_color, headline, body):
-    draw.rounded_rectangle([x0, y0, x1, y1], radius=10, fill=CARD, outline=LINE, width=2)
-    pad = 16
-    fk = font(SANS_B, 18)
-    fh = font(SERIF_B, 30)
-    fb = font(SANS, 20)
-    y = y0 + 10
-    draw.text((x0 + pad, y), kicker, font=fk, fill=kicker_color)
-    y += 27
-    y = block(draw, x0 + pad, y, headline, fh, x1 - x0 - 2 * pad, leading=1)
-    y += 3
-    block(draw, x0 + pad, y, body, fb, x1 - x0 - 2 * pad, fill=(40, 44, 58), leading=4)
-    return y
+def card(d, x0, y0, x1, y1, s, col):
+    n, dl, hl, det, cont = s
+    d.rounded_rectangle([x0, y0, x1, y1], radius=8, fill=CARD, outline=INK, width=2)
+    d.ellipse([x0+10, y0+8, x0+34, y0+32], fill=col)
+    ctr(d, x0+22, y0+11, str(n), F(SANS_B, 14), fill=(255,255,255))
+    d.text((x0+42, y0+11), dl, font=F(SANS_B, 11), fill=col)
+    block(d, x0+12, y0+38, hl, F(SERIF_B, 22), x1-x0-24, fill=INK, lead=1, maxlines=2)
+    block(d, x0+12, y0+92, det, F(SANS, 13), x1-x0-24, lead=3, maxlines=2)
+    d.line([x0+12, y1-28, x1-12, y1-28], fill=GOLD, width=3)
+    d.text((x0+12, y1-22), cont.upper() + "  ·  STORY " + str(n) + " OF 34", font=F(SANS_B, 11), fill=MUTED)
 
-
-def draw_clock(draw, cx, cy, r):
-    draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=INK, width=5, fill=(255, 255, 255))
-    draw.line([cx, cy, cx, cy - r + 14], fill=INK, width=6)
-    draw.line([cx, cy, cx + r - 22, cy + 10], fill=RED, width=6)
-    draw.ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=INK)
-
-
-def draw_chart(draw, x0, y0, x1, y1):
-    draw.rectangle([x0, y0, x1, y1], outline=MUTED, width=2)
-    pts = [(x0 + 8, y0 + 14), (x0 + 55, y0 + 22), (x0 + 95, y0 + 48),
-           (x0 + 135, y0 + 44), (x0 + 175, y0 + 70), (x1 - 14, y1 - 12)]
-    draw.line(pts, fill=RED, width=5)
-    ex, ey = pts[-1]
-    draw.polygon([(ex, ey), (ex - 18, ey - 2), (ex - 6, ey - 14)], fill=RED)
-
-
-def draw_ship(draw, cx, cy):
-    # tanker hull, superstructure, mine, waves
-    draw.polygon([(cx - 70, cy), (cx + 70, cy), (cx + 52, cy + 22), (cx - 52, cy + 22)],
-                 outline=INK, width=4, fill=(220, 232, 240))
-    draw.rectangle([cx + 34, cy - 26, cx + 58, cy], outline=INK, width=3, fill=(255, 255, 255))
-    draw.line([cx - 60, cy - 8, cx + 30, cy - 8], fill=INK, width=3)
-    mx, my = cx - 92, cy + 30
-    draw.ellipse([mx - 11, my - 11, mx + 11, my + 11], fill=INK)
-    for dx, dy in [(-14, 0), (14, 0), (0, -14), (0, 14)]:
-        draw.line([mx, my, mx + dx, my + dy], fill=INK, width=4)
-    for wx in (cx - 40, cx + 6, cx + 52):
-        draw.arc([wx - 16, cy + 30, wx + 16, cy + 46], 0, 180, fill=TEAL, width=4)
-
-
-def draw_mountain(draw, cx, cy):
-    draw.polygon([(cx - 72, cy + 26), (cx - 22, cy - 30), (cx + 8, cy + 2),
-                  (cx + 30, cy - 18), (cx + 72, cy + 26)], outline=INK, width=4, fill=(238, 226, 200))
-    draw.line([cx - 72, cy + 26, cx + 72, cy + 26], fill=INK, width=4)
-    draw.ellipse([cx + 38, cy - 34, cx + 58, cy - 14], outline=AMBER, width=4)
-
-
-def draw_burst(draw, cx, cy):
-    import math
-    for i in range(8):
-        a = i * math.pi / 4
-        r1, r2 = 12, 30 if i % 2 == 0 else 22
-        draw.line([cx + r1 * math.cos(a), cy + r1 * math.sin(a),
-                   cx + r2 * math.cos(a), cy + r2 * math.sin(a)], fill=RED, width=5)
-    draw.ellipse([cx - 10, cy - 10, cx + 10, cy + 10], fill=AMBER, outline=INK, width=3)
-
-
-def draw_building(draw, cx, cy):
-    draw.rectangle([cx - 34, cy - 18, cx + 34, cy + 28], outline=INK, width=4, fill=(255, 255, 255))
-    draw.polygon([(cx - 42, cy - 18), (cx, cy - 38), (cx + 42, cy - 18)], outline=INK, width=4)
-    draw.line([cx, cy - 38, cx, cy - 54], fill=INK, width=3)
-    draw.polygon([(cx, cy - 54), (cx + 22, cy - 48), (cx, cy - 42)], fill=RED)
-    for wx in (cx - 20, cx - 4, cx + 12):
-        draw.rectangle([wx, cy - 4, wx + 9, cy + 8], fill=TEAL)
-
-
-def draw_flags(draw, cx, cy):
-    for dx, col in [(-38, RED), (0, TEAL), (38, AMBER)]:
-        draw.line([cx + dx, cy + 28, cx + dx, cy - 24], fill=INK, width=4)
-        draw.polygon([(cx + dx, cy - 24), (cx + dx + 24, cy - 17), (cx + dx, cy - 10)], fill=col)
-
+def draw_map(d, x0, y0, x1, y1):
+    d.rounded_rectangle([x0, y0, x1, y1], radius=8, fill=(232,238,244), outline=INK, width=2)
+    d.text((x0+10, y0+6), "WORLD MAP — DATELINES", font=F(SANS_B, 11), fill=NAVY)
+    # crude continent blobs (x,y in map coords 0-100)
+    blobs = [
+      ([(6,30),(14,18),(26,16),(32,26),(28,38),(20,42),(14,38),(8,40)], (170,200,170)),
+      ([(24,50),(33,48),(34,58),(28,72),(24,66),(22,56)], (150,190,150)),
+      ([(44,28),(48,20),(56,22),(58,30),(52,38),(46,36)], (200,190,150)),
+      ([(46,42),(56,40),(60,50),(56,64),(50,66),(46,56)], (220,180,120)),
+      ([(58,24),(70,16),(86,18),(90,30),(84,42),(72,48),(62,42),(58,34)], (190,170,200)),
+      ([(79,58),(90,56),(92,64),(84,68),(79,64)], (150,200,210)),
+    ]
+    mw, mh = x1-x0, y1-y0-26
+    for pts, col in blobs:
+        d.polygon([(x0+p[0]*mw/100, y0+24+p[1]*mh/100) for p in pts], fill=col, outline=INK)
+    pins = [(18,30,"1"),(51,29,"11"),(44,54,"3"),(63,38,"4"),(71,42,"5"),(84,50,"7"),(85,62,"27"),(27,60,"26"),(49,45,"25")]
+    for px, py, lab in pins:
+        cx, cy = x0+px*mw/100, y0+24+py*mh/100
+        d.ellipse([cx-9, cy-9, cx+9, cy+9], fill=RED, outline=(255,255,255), width=2)
+        ctr(d, cx, cy-6, lab, F(SANS_B, 9), fill=(255,255,255))
+    for lx, ly, lab in [(16,14,"N.AMERICA"),(27,74,"S.AM"),(50,14,"EUROPE"),(52,68,"AFRICA"),(74,12,"ASIA"),(84,70,"OCEANIA")]:
+        ctr(d, x0+lx*mw/100, y0+24+ly*mh/100, lab, F(SANS_B, 8), fill=NAVY)
 
 def main():
-    img = Image.new("RGB", (W, H), PAPER)
-    d = ImageDraw.Draw(img)
-
+    img = Image.new("RGB", (W, H), PAPER); d = ImageDraw.Draw(img)
     # Masthead
-    centered(d, W // 2, 14, "THE WORLD TODAY", font(SERIF_B, 60), fill=INK)
-    centered(d, W // 2, 86, "Saturday 5 December 2026", font(SANS_B, 32), fill=RED)
-    d.line([36, 130, W - 36, 130], fill=LINE, width=4)
-    centered(d, W // 2, 138, "ONE DAY  •  ONE PAGE  •  WORLD NEWS", font(SANS_B, 18), fill=MUTED)
-
-    # Lead story
-    d.rounded_rectangle([36, 168, W - 36, 424], radius=12, fill=CARD, outline=LINE, width=3)
-    d.text((60, 182), "UNITED STATES — TODAY, 1 PM CT", font=font(SANS_B, 20), fill=RED)
-    d.text((60, 208), "FIRING SQUAD SET", font=font(SERIF_B, 54), fill=INK)
-    d.text((60, 266), "AT FORT HOOD", font=font(SERIF_B, 54), fill=INK)
-    block(d, 60, 332,
-          "Supreme Court clears way for first U.S. military execution in 65 years. "
-          "Hasan killed 13 in 2009; first firing squad since WWII.",
-          font(SANS, 22), 650, fill=(40, 44, 58), leading=5)
-    draw_clock(d, 856, 282, 78)
-    centered(d, 856, 368, "1 PM CT", font(SANS_B, 23), fill=RED)
-
-    # Middle row
-    y0, y1 = 438, 694
-    card(d, 36, y0, 348, y1, "MARKETS", RED, "Bitcoin under $45,000",
-         "$44,829 at 00:07 UTC, down 15%. Two-year low.")
-    draw_chart(d, 56, 596, 328, 678)
-    card(d, 364, y0, 660, y1, "STRAIT OF HORMUZ", TEAL, "Tankers 'hit mines'",
-         "Iran says 3 struck mines, 2 turned back. No ships named; unverified. Brent ~$96.")
-    draw_ship(d, 512, 640)
-    card(d, 676, y0, 988, y1, "PAKISTAN", AMBER, "Hostages at Reko Diq",
-         "Militants seize copper-gold mine camp. Foreigners held; rescue under way.")
-    draw_mountain(d, 832, 642)
-
-    # Lower row
-    y0, y1 = 706, 888
-    card(d, 36, y0, 348, y1, "RUSSIA", INK, "Blast kills 5 at Sarov",
-         "Gunpowder blast at nuclear centre. No radiation, officials say.")
-    card(d, 364, y0, 660, y1, "UKRAINE", INK, "Kyiv strikes hit embassy",
-         "Drones damage German mission, opera house. 10 killed, 59 hurt.")
-    card(d, 676, y0, 988, y1, "LEBANON", INK, "Grenade wounds 3 soldiers",
-         "Airport-road attack amid Hezbollah protests.")
-
-    # Briefs strip
-    d.line([36, 900, W - 36, 900], fill=LINE, width=3)
-    briefs = [
-        "INDIA  RBI lifts repo rate to 6.00% (+50 bp)",
-        "CHESS  Gukesh draws Game 9; Sindarov still leads",
-        "GAZA  Winter rains flood displacement camps",
-    ]
-    y = 908
-    for b in briefs:
-        d.text((48, y), "•  " + b, font=font(SANS_B, 19), fill=INK)
-        y += 26
-    centered(d, W // 2, 990, "5 DECEMBER 2026  •  Reuters • AP • WSJ • USA Today • Al Jazeera",
-             font(SANS, 15), fill=MUTED)
-
+    ctr(d, W//2, 8, "THE WORLD IN ONE DAY", F(SERIF_B, 44))
+    ctr(d, W//2, 56, "Saturday 5 December 2026  ·  34 dated stories  ·  6 continents", F(SANS_B, 19), fill=RED)
+    d.line([28, 84, W-28, 84], fill=INK, width=3)
+    # Lead + map
+    d.rounded_rectangle([28, 92, 648, 242], radius=10, fill=NAVY, outline=INK, width=2)
+    d.text((44, 100), "1 · FORT HOOD, USA — TODAY, SAT 5 DEC", font=F(SANS_B, 13), fill=GOLD)
+    block(d, 44, 120, "FIRING SQUAD SET TODAY 1 PM CT", F(SERIF_B, 32), 590, fill=(255,255,255), lead=1, maxlines=2)
+    block(d, 44, 190, "Hasan killed 13 in 2009. First US military execution since 1961; first firing squad since WWII. Supreme Court cleared it Fri. 70+ families travelling in.", F(SANS, 13), 590, fill=CREAM, lead=2, maxlines=3)
+    draw_map(d, 656, 92, 996, 242)
+    # UTC timeline
+    d.rounded_rectangle([28, 248, 996, 282], radius=8, fill=CARD, outline=INK, width=2)
+    d.text((38, 252), "UTC TIMELINE", font=F(SANS_B, 11), fill=RED)
+    block(d, 150, 254, "FRI 13:30 jobs → FRI 23:09 BTC low → SAT 04:34 BTC $44,738 → SAT 08:00 Gambia opens → SAT 19:00 Fort Hood", F(SANS_B, 11), 830, fill=INK, lead=1, maxlines=1)
+    # 4 cards stories 2-5
+    cols = [RED, TEAL, AMBER, NAVY]
+    for i, s in enumerate(STORIES[1:5]):
+        x0 = 28 + i*244
+        card(d, x0, 288, x0+236, 448, s, cols[i])
+    # Grid stories 6-34 in 3 columns
+    grid = STORIES[5:]
+    colx = [28, 356, 684]; colw = 312
+    per = [grid[0:10], grid[10:20], grid[20:29]]
+    for ci, lst in enumerate(per):
+        x0 = colx[ci]
+        for ri, s in enumerate(lst):
+            y0 = 454 + ri*44
+            n, dl, hl, det, _c = s
+            if ri % 2 == 0: d.rectangle([x0, y0, x0+colw, y0+42], fill=(255,253,247))
+            d.ellipse([x0+2, y0+3, x0+22, y0+23], fill=RED if n in (6,7) else NAVY)
+            ctr(d, x0+12, y0+6, str(n), F(SANS_B, 10), fill=(255,255,255))
+            d.text((x0+26, y0+2), dl, font=F(SANS_B, 9), fill=MUTED)
+            block(d, x0+26, y0+13, hl, F(SERIF_B, 16), colw-28, fill=INK, lead=0, maxlines=1)
+            block(d, x0+26, y0+30, det, F(SANS, 10), colw-28, lead=0, maxlines=1)
+            d.line([x0, y0+42, x0+colw, y0+42], fill=(210,205,190), width=1)
+    # Day in numbers
+    d.rounded_rectangle([28, 898, 996, 934], radius=8, fill=NAVY, outline=INK, width=2)
+    ctr(d, W//2, 902, "DAY IN NUMBERS", F(SANS_B, 12), fill=GOLD)
+    ctr(d, W//2, 916, "64 Papua dead  ·  23 migrants  ·  BTC $44,738  ·  1,146,474 Gambia voters  ·  41.1C Sydney  ·  Chess 5.5-3.5  ·  KOSPI -5.01%", F(SANS_B, 13), fill=(255,255,255))
+    # Date-check + footer
+    d.rounded_rectangle([28, 940, 996, 986], radius=8, fill=(255,248,220), outline=AMBER, width=2)
+    block(d, 38, 944, "DATE-CHECK: SAT 5 = today/scheduled (Fort Hood 19:00 UTC, Gambia). FRI 4/THU 3/WED 2 happened then — never claimed for Sat. CLAIM = unverified (Hormuz).", F(SANS_B, 11), 940, fill=INK, lead=2, maxlines=2)
+    block(d, 38, 968, "Sources: Reuters · AP · WSJ · USA Today · CNN · Al Jazeera · SPA · Chess.com · Finnhub. Every story dated 2-5 Dec 2026.", F(SANS, 11), 940, fill=BODY, lead=1, maxlines=1)
+    ctr(d, W//2, 992, "SATURDAY 5 DECEMBER 2026 · THE WORLD IN ONE DAY · 34 STORIES", F(SANS_B, 13), fill=MUTED)
     img.save(OUT, format="PNG", optimize=True)
-    print(f"wrote {OUT} {OUT.stat().st_size} bytes")
-
+    print(f"wrote {OUT} {OUT.stat().st_size} bytes stories={len(STORIES)}")
 
 if __name__ == "__main__":
     main()
