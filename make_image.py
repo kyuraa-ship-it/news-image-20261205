@@ -28,7 +28,14 @@ SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 def F(p, s): return ImageFont.truetype(p, s)
 def tw(d, s, f):
     b = d.textbbox((0, 0), s, font=f); return b[2] - b[0]
-def ctr(d, cx, y, s, f, fill=INK): d.text((cx - tw(d, s, f) / 2, y), s, font=f, fill=fill)
+def assert_fits(d, s, f, mw, label="text"):
+    """Hard-fail if text exceeds its panel width (no silent overflow)."""
+    wdt = tw(d, s, f)
+    assert wdt <= mw, f"TEXT OVERFLOW [{label}]: {wdt}px > {mw}px: {s!r}"
+    return wdt
+def ctr(d, cx, y, s, f, fill=INK):
+    assert_fits(d, s, f, W - 32, "centered")
+    d.text((cx - tw(d, s, f) / 2, y), s, font=f, fill=fill)
 def wrap(d, s, f, mw):
     words, lines, cur = s.split(), [], ""
     for w in words:
@@ -36,14 +43,23 @@ def wrap(d, s, f, mw):
         if tw(d, t, f) <= mw or not cur: cur = t
         else: lines.append(cur); cur = w
     if cur: lines.append(cur)
+    for line in lines: assert_fits(d, line, f, mw, "wrap")
     return lines
 def block(d, x, y, s, f, mw, fill=BODY, lead=3, maxlines=99):
-    for line in wrap(d, s, f, mw)[:maxlines]:
+    lines = wrap(d, s, f, mw)
+    assert len(lines) <= maxlines, f"TEXT TRUNCATED: {len(lines)} lines > {maxlines}: {s!r}"
+    for line in lines:
         d.text((x, y), line, font=f, fill=fill); y += f.size + lead
     return y
+def fit_size(d, lines, path, size, mw, minsize=10):
+    """Largest size <= start at which every line fits mw; hard-fails if none."""
+    while size > minsize and any(tw(d, s, F(path, size)) > mw for s in lines): size -= 1
+    for s in lines: assert_fits(d, s, F(path, size), mw, "fit_size")
+    return size
 def fit1(d, x, y, s, path, size, mw, fill=BODY, minsize=10):
     """Draw one line, shrinking the font until it fits (never truncates)."""
     while size > minsize and tw(d, s, F(path, size)) > mw: size -= 1
+    assert_fits(d, s, F(path, size), mw, "fit1")
     d.text((x, y), s, font=F(path, size), fill=fill)
     return size
 
@@ -173,6 +189,7 @@ def card(d, x0, y0, x1, y1, s, col):
     d.rounded_rectangle([x0, y0, x1, y1], radius=8, fill=CARD, outline=INK, width=2)
     d.ellipse([x0+10, y0+8, x0+34, y0+32], fill=col)
     ctr(d, x0+22, y0+11, str(n), F(SANS_B, 14), fill=(255,255,255))
+    assert_fits(d, dl, F(SANS_B, 11), (x1 - 40) - (x0 + 42), "card dateline")
     d.text((x0+42, y0+11), dl, font=F(SANS_B, 11), fill=col)
     icon(d, ic, x1-26, y0+22, 12, col)
     y = block(d, x0+12, y0+34, hl, F(SERIF_B, 20), x1-x0-24, fill=INK, lead=1, maxlines=2)
@@ -212,10 +229,19 @@ def main():
     d.line([28, 84, W-28, 84], fill=INK, width=3)
     # Dominant lead (story 1) + co-leads (stories 2-3), map at right
     d.rounded_rectangle([28, 92, 648, 268], radius=10, fill=NAVY, outline=INK, width=2)
+    assert_fits(d, "1 · HORMUZ · FRI 4 DEC — LEAD STORY", F(SANS_B, 13), 588, "lead eyebrow")
     d.text((44, 100), "1 · HORMUZ · FRI 4 DEC — LEAD STORY", font=F(SANS_B, 13), fill=GOLD)
     icon(d, "plane", 578, 184, 24, GOLD)
-    d.text((44, 118), "F-16 DOWN IN HORMUZ —", font=F(SERIF_B, 44), fill=(255,255,255))
-    d.text((44, 162), "PILOT RESCUED", font=F(SERIF_B, 44), fill=(255,255,255))
+    # Lead headline: both lines share one fitted size so the longest line
+    # ends at x<=632 (panel edge 648, 16px margin). At 44px line 1 measured
+    # 677px and clipped the Z + em-dash (audit 8ec35d8, finding 1).
+    lead_lines = ["F-16 DOWN IN HORMUZ —", "PILOT RESCUED"]
+    lead_size = fit_size(d, lead_lines, SERIF_B, 44, 588)
+    for i, line in enumerate(lead_lines):
+        wdt = assert_fits(d, line, F(SERIF_B, lead_size), 588, "lead headline")
+        print(f"lead line {i+1}: size={lead_size}px width={wdt}px ends_x={44 + wdt}")
+        d.text((44, 118 + i * (lead_size + 6)), line, font=F(SERIF_B, lead_size), fill=(255,255,255))
+    assert_fits(d, "Drone boat saves pilot. Cause unclear; Iran suspected.", F(SANS, 13), 588, "lead detail")
     d.text((44, 212), "Drone boat saves pilot. Cause unclear; Iran suspected.", font=F(SANS, 13), fill=CREAM)
     d.line([44, 232, 632, 232], fill=GOLD, width=2)
     for i, (badge, line) in enumerate([
@@ -246,9 +272,11 @@ def main():
         if (i // 3) % 2 == 0: d.rectangle([x0, y0, x0+colw, y0+70], fill=(255,253,247))
         d.ellipse([x0+2, y0+1, x0+18, y0+17], fill=RED if n in (7, 18) else NAVY)
         ctr(d, x0+10, y0+4, str(n), F(SANS_B, 10), fill=(255,255,255))
+        assert_fits(d, dl, F(SANS_B, 10), colw - 47, "grid dateline")
         d.text((x0+23, y0+3), dl, font=F(SANS_B, 10), fill=MUTED)
         icon(d, ic, x0+colw-13, y0+9, 8, RED if n in (7, 18) else TEAL)
-        lines = wrap(d, hl, F(SERIF_B, 20), colw-12)[:2]
+        lines = wrap(d, hl, F(SERIF_B, 20), colw-12)
+        assert len(lines) <= 2, f"GRID HEADLINE >2 LINES: {hl!r} -> {lines}"
         for li, line in enumerate(lines):
             d.text((x0+6, y0+17 + li*19), line, font=F(SERIF_B, 20), fill=INK)
         fit1(d, x0+6, y0+17 + len(lines)*19 + 1, det, SANS, 13, colw-12, fill=BODY, minsize=10)
@@ -256,7 +284,9 @@ def main():
     # Day in numbers (unchanged from counting)
     d.rounded_rectangle([28, 900, 996, 936], radius=8, fill=NAVY, outline=INK, width=2)
     ctr(d, W//2, 904, "DAY IN NUMBERS", F(SANS_B, 12), fill=GOLD)
-    ctr(d, W//2, 918, "64 unrest dead  ·  23 migrants  ·  BTC $44,738  ·  1,146,474 Gambia voters  ·  41.1C Sydney  ·  Chess 5.5-3.5  ·  KOSPI -5.01%", F(SANS_B, 13), fill=(255,255,255))
+    day_numbers = "64 unrest dead  ·  23 migrants  ·  BTC $44,738  ·  1,146,474 Gambia voters  ·  41.1C Sydney  ·  Chess 5.5-3.5  ·  KOSPI -5.01%"
+    assert_fits(d, day_numbers, F(SANS_B, 13), 940, "day in numbers")
+    ctr(d, W//2, 918, day_numbers, F(SANS_B, 13), fill=(255,255,255))
     # Date-check (CLAIM line removed: the unverified Hormuz claim story was cut)
     d.rounded_rectangle([28, 942, 996, 986], radius=8, fill=(255,248,220), outline=AMBER, width=2)
     block(d, 38, 946, "DATE-CHECK: SAT 5 = today/scheduled (Fort Hood 19:00 UTC, Gambia). FRI 4/THU 3/WED 2 happened then — never claimed for Sat.", F(SANS_B, 11), 940, fill=INK, lead=2, maxlines=2)
