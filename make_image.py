@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render Saturday 5 December 2026 world front page (1024x1024), revision 2.
+"""Render Saturday 5 December 2026 world front page (1024x1024), revision 3.
 
 34 dated stories, 6 continents. Deterministic: fixed strings/layout, no clock.
 Build-time only (Pillow); main.py copies entry.png.
@@ -45,7 +45,7 @@ STORIES = [
  (4,"RIYADH · SAT 5 EARLY","Ballistic missile downed","Coalition: Houthi missile to Riyadh stopped.","Asia"),
  (5,"REKO DIQ, PAKISTAN · SAT 5","Hostages at copper-gold camp","Foreigners held; rescue ongoing Sat.","Asia"),
  (6,"MARKETS · SAT 5 04:34 UTC","Bitcoin $44,738; low $41,666","-13.9% day; $3.6B liquidated. Quantum scare.","Global"),
- (7,"PAPUA, INDONESIA · FRI 4","Papua toll rises to 64","39 in Wamena; 69 hurt; 11,111 displaced.","Asia"),
+ (7,"PAPUA/KENDARI · FRI 4","Unrest toll rises to 64","62 Papua, 2 Kendari; 11,111 displaced.","Asia"),
  (8,"WASHINGTON · FRI 4","US loses 6,000 jobs","Expected +90k. Jobless 4.0%. Revisions -78k.","N.America"),
  (9,"WALL STREET · FRI 4","Nasdaq -2.4%; Nvidia -8%","S&P -1.5%. OpenAI miss hits AI stocks.","N.America"),
  (10,"GREENBELT, MD · FRI 4","Bolton gets 6 months","$2.25M fine. Surrenders 8 Feb 2027.","N.America"),
@@ -53,26 +53,26 @@ STORIES = [
  (12,"SAROV, RUSSIA · THU 3","Blast kills 5 at nuclear centre","Gunpowder blast Thu. No radiation: officials.","Europe"),
  (13,"ITALY · FRI 4","General strike stops Italy","Rail, air, ports halt 24h. ~70k flyers hit.","Europe"),
  (14,"MOSCOW · FRI 4","'Fake call' row erupts","UK-France: transcript fake. Envoys summoned.","Europe"),
- (15,"GENEVA · SAT 5 REST DAY","Sindarov leads 5.5-3.5","Game 9 draw, 41 moves. Game 10 Sun.","Europe"),
+ (15,"GENEVA · SAT 5 REST DAY","Sindarov leads 5.5-3.5","Fri Game 9 draw (41). Game 10 Sun.","Europe"),
  (16,"HORMUZ · FRI 4 CLAIM","Iran claims 3 more mine hits","CLAIM unverified. Glasgow hit Wed verified.","Asia"),
- (17,"RIYADH · THU 3 01:59","Debris wounds 4 on tower","Cruise-missile debris hits Olaya tower.","Asia"),
+ (17,"RIYADH · THU 3 01:59","Debris wounds 4 on tower","Debris hits Olaya tower; crews 01:59.","Asia"),
  (18,"MUMBAI · FRI 4","RBI hikes to 6.00%","+50bp. Inflation 6.09%. Sensex +0.52%.","Asia"),
  (19,"SEOUL/TOKYO · FRI 4","KOSPI -5.01%; Nikkei -2.70%","Asia sinks Fri as AI selloff spreads.","Asia"),
  (20,"HONG KONG · FRI 4","Abby Choi killers get life","Ex-husband, father, brother convicted.","Asia"),
- (21,"GAZA · THU 3-SAT 5","Floods swamp 20,000+ tents","Boy, 5, drowned 3 Dec. 67 sites hit.","Asia"),
+ (21,"GAZA · WED 2-SAT 5","Floods swamp 20,000+ tents","Boy, 5, drowned Wed. 67 sites hit.","Asia"),
  (22,"BEIRUT · THU 3 NIGHT","Grenade wounds 3 soldiers","Airport-road patrol hit. Army confirms Fri.","Asia"),
  (23,"S. SYRIA · FRI 4","Israel kills 6 gunmen","IDF: group fired at drone Fri.","Asia"),
- (24,"SUPHANBURI, THAILAND · SAT 5","Mall shooting kills woman","Woman, 26, dead; boy, 10, hurt Sat.","Asia"),
+ (24,"SUPHANBURI, THAILAND · THU 3","Mall shooting kills woman","Pregnant woman, 26, dead; boy hurt Thu.","Asia"),
  (25,"MAHDIA, TUNISIA · FRI 4","23 migrants die off Tunisia","Incl. 4 children. 15 rescued Fri.","Africa"),
  (26,"CARACAS · THU 3-SAT 5","Gonzalez home after exile","Home Thu. Guanare pilgrimage Sat.","S.America"),
  (27,"SYDNEY · FRI 4-SAT 5","Sydney 41.1C; change Sat","41.1C Fri; Sat coast 27-28C.","Oceania"),
  (28,"AUSTRALIA · FRI 4","Woolworths hack: 14M records","No cards/passwords taken, firm says.","Oceania"),
  (29,"AUSTRALIA · FRI 4","Court: Woolies faked discounts","Court: 'Prices Dropped' misled shoppers.","Oceania"),
  (30,"BEIJING · FRI 4","Kim ends China state visit","First NK state visit in 44 years.","Asia"),
- (31,"GLOBAL · SAT 5","WMO: El Nino into 2027?","Heat, flood, drought risk warned.","Global"),
+ (31,"GLOBAL · THU 3","WMO: record El Nino to 2027","Strongest since 1950; heat, flood risk.","Global"),
  (32,"KUNO, INDIA · FRI 4","Cheetah births 4 cubs","Botswana cheetah delivers at Kuno.","Asia"),
- (33,"TAYBEH, WEST BANK · FRI 4","Village lights tree after arson","Tree lit days after church fire.","Asia"),
- (34,"HAVANA · FRI 4","Cuba condemns leaflet drop","Havana protests US leaflet drop.","S.America"),
+ (33,"TAYBEH, WEST BANK · THU 3","Village lights tree after arson","Tree lit Thu; church torched Tue.","Asia"),
+ (34,"HAVANA · FRI 4","Cuba protests leaflet flight","Canadian pilot; US denies role.","S.America"),
 ]
 
 def card(d, x0, y0, x1, y1, s, col):
@@ -149,11 +149,11 @@ def main():
     # Day in numbers
     d.rounded_rectangle([28, 898, 996, 934], radius=8, fill=NAVY, outline=INK, width=2)
     ctr(d, W//2, 902, "DAY IN NUMBERS", F(SANS_B, 12), fill=GOLD)
-    ctr(d, W//2, 916, "64 Papua dead  ·  23 migrants  ·  BTC $44,738  ·  1,146,474 Gambia voters  ·  41.1C Sydney  ·  Chess 5.5-3.5  ·  KOSPI -5.01%", F(SANS_B, 13), fill=(255,255,255))
+    ctr(d, W//2, 916, "64 unrest dead  ·  23 migrants  ·  BTC $44,738  ·  1,146,474 Gambia voters  ·  41.1C Sydney  ·  Chess 5.5-3.5  ·  KOSPI -5.01%", F(SANS_B, 13), fill=(255,255,255))
     # Date-check + footer
     d.rounded_rectangle([28, 940, 996, 986], radius=8, fill=(255,248,220), outline=AMBER, width=2)
     block(d, 38, 944, "DATE-CHECK: SAT 5 = today/scheduled (Fort Hood 19:00 UTC, Gambia). FRI 4/THU 3/WED 2 happened then — never claimed for Sat. CLAIM = unverified (Hormuz).", F(SANS_B, 11), 940, fill=INK, lead=2, maxlines=2)
-    block(d, 38, 968, "Sources: Reuters · AP · WSJ · USA Today · CNN · Al Jazeera · SPA · Chess.com · Finnhub. Every story dated 2-5 Dec 2026.", F(SANS, 11), 940, fill=BODY, lead=1, maxlines=1)
+    block(d, 38, 968, "Sources: Reuters · AP · AFP · WSJ · USA Today · CNN · Al Jazeera · SPA · Chess.com · Finnhub. Every story dated 2-5 Dec 2026.", F(SANS, 11), 940, fill=BODY, lead=1, maxlines=1)
     ctr(d, W//2, 992, "SATURDAY 5 DECEMBER 2026 · THE WORLD IN ONE DAY · 34 STORIES", F(SANS_B, 13), fill=MUTED)
     img.save(OUT, format="PNG", optimize=True)
     print(f"wrote {OUT} {OUT.stat().st_size} bytes stories={len(STORIES)}")
