@@ -9,9 +9,10 @@ summing up the world news of Saturday 5 December 2026.
 
 ## How it works
 
-- `entry.png` — the front page (revision 3): 34 dated stories across
-  6 continents — Fort Hood firing squad set for 1 PM CT today, F-16 down
-  near Hormuz, Gambia voting today, Riyadh missile downed, Reko Diq
+- `entry.png` — the front page (revision 4): 24 dated stories across
+  6 continents — F-16 down in Hormuz with the pilot rescued as the
+  dominant lead, Gambia voting today and a Riyadh missile downed as
+  co-leads, Fort Hood firing squad set for 1 PM CT today, Reko Diq
   hostages, Bitcoin $44,738, unrest toll 64, US jobs -6,000, Kyiv, Sarov,
   Italy strike, RBI 6.00%, KOSPI -5.01%, Gaza floods, Sydney 41.1C,
   Woolworths hack, chess 5.5-3.5 and more — with a world map, UTC
