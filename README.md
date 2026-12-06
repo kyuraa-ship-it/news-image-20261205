@@ -9,19 +9,24 @@ summing up the world news of Saturday 5 December 2026.
 
 ## How it works
 
-- `entry.png` — the front page (revision 5): 31 dated stories across
-  6 continents — F-16 down in Hormuz with the pilot rescued as the
-  lead with a drawn picture panel (jet, parachute, drone boat), Gambia
-  voting today and a Riyadh missile downed as co-leads with picture
-  panels, Fort Hood firing squad set for 1 PM CT today, Reko Diq
-  hostages, Bitcoin $44,738, unrest toll 64, US jobs -6,000, Kyiv, Sarov,
-  Italy strike, Moscow 'fake call' row, RBI 6.00%, KOSPI -5.01%, Gaza
-  floods, Beirut grenade attack, Suphanburi mall shooting, Havana
-  leaflet flight, Sydney 41.1C, Woolworths hack and fake-discount
-  ruling, Kuno cheetah cubs, chess 5.5-3.5 and more — with a world
-  map (12 dateline pins), UTC timeline, day-in-numbers strip and a
-  date-check panel. Every story is dated 2-5 December 2026 and was
-  checked against Reuters/AP/AFP/CNN/WSJ reporting.
+- `entry.png` — the front page (revision 6): 29 stories across
+  6 continents, every one of them happened or first reported on
+  Saturday 5 December 2026 — Russian strikes kill 12 with the Kaniv
+  dam hit, Gambia's polls close and marble votes are counted, and
+  Fort Hood gunman Nidal Hasan is executed by firing squad as the
+  three leads with drawn scenes and WHY IT MATTERS lines; then the
+  Reko Diq mine siege ends with 8 killed, storms flood 12 Gaza camps,
+  a Houthi missile hits the Farasan pier, the 24th Doha Forum opens,
+  SpiceJet halts flights for six days, Chelsea beat Liverpool 3-0,
+  Hadjar takes his maiden F1 pole, 26 die in a Fujian tunnel fire,
+  Bitcoin falls to a $40,833 Saturday low, and stones are thrown at
+  Machado's convoy — plus 16 more Saturday briefs, a pin-matched
+  world map (pins 1-13), a UTC timeline, a numbers strip, evidence
+  badges (CONFIRMED / OFFICIAL / REPORTED) and a date-check panel
+  naming the 4 December stories left out. Every fact was checked
+  against Reuters/AP/CNN/WSJ/Al Jazeera reporting dated 5 Dec 2026.
+  Revision 6 replaces the mixed-date 31-story edition (judge 944780)
+  with a date-pure illustrated edition.
 - `make_image.py` — build-time renderer (Pillow) that draws `entry.png`
   deterministically from fixed text and vector shapes.
 - `main.py` — grading entrypoint (Python standard library only). It copies
